@@ -11,7 +11,7 @@ Needs Python 3.9 or later with pandas (`pip install pandas`).
     python run_pipeline.py my_file.csv              # writes my_file_report.html next to the input
     python run_pipeline.py my_file.csv --estimate   # only says how long a run would take; makes no lookups
 
-To start with the test files' lookups already cached (37 SNPs), copy `library.sqlite` to `~/.snp_report/library.sqlite`.
+To start with the test files' lookups already cached (46 SNPs), copy `library.sqlite` to `~/.snp_report/library.sqlite`.
 
 ## Options
 
@@ -39,6 +39,12 @@ Columns are recognised by name or by content, in any order, separated by commas,
 
 Raw 23andMe and AncestryDNA downloads work too (their comment headers are skipped). Rows with no call (`--`, `00`),
 insertions or deletions (`I`, `D`), repeated rsIDs or unreadable genotypes are skipped and counted in the report.
+
+If a file can't be read as it is (its rows don't line up with the header, or no rsID or genotype column turns up), it
+is repaired first by `fix_csv.py`, and the report's data checks list what was changed. The repair straightens curly
+quotes and removes quotes around fields or whole lines. It rewrites alleles split by a comma or semicolon with a slash,
+so `rs123(A,G)` no longer splits a row, and it drops a leading Index column. Then it moves the genotype out of the
+marker cell into a new `allele` column. To see the repaired file itself: `python fix_csv.py FILE.csv -o cleaned.csv`.
 
 ## What it sends and what it keeps
 
@@ -104,5 +110,6 @@ would leave the computer.
 - `lookups_public.py`: the web lookups.
 - `estimate.py`: the run-time estimate.
 - `progress.py`: the progress lines.
+- `fix_csv.py`: the repair for files that can't be read as they are.
 - `library.sqlite`: a library seeded with the test files' lookups.
 - `examples/qzv_trembalo_9.csv`: a hypothetical test file with another column layout.

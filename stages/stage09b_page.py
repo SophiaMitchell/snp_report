@@ -6,6 +6,13 @@ POS_TEXT = "" if not has_pos else ("; the file's positions match gnomAD's GRCh38
 n_flip = sum("flipped" in v["note"] for v in snp_align.values()); n_pal = sum("C/G-type" in v["note"] for v in snp_align.values())
 n_none = sum(l["n_assoc"] == 0 for l in ledger); n_hits = sum(l["n_assoc"] > 0 for l in ledger)
 
+ANY_DIALS = any(v["cards"] for v in out.values())
+GLANCE = "" if ANY_DIALS else " hidden"
+NO_DIALS = "" if ANY_DIALS else (
+    f'<div class="panel"><b>No condition dials for this file.</b> A dial needs a GWAS Catalog result with an odds ratio and a reported '
+    f'risk allele. {n_none} of the file\'s {len(ledger)} SNPs have no GWAS Catalog entry at all, and the others have no result of that kind. '
+    'Rare variants like these are recorded in ClinVar rather than in genome-wide association studies. The table of every SNP below '
+    'says what was found for each.</div>')
 CSS = """
 :root{--page:#f9f9f9;--surface:#ffffff;--ink1:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);
 --lo:#2370cd;--slo:#84b9f3;--mid:#efefef;--shi:#f39c97;--hi:#c8393a;--avgpt:#8c8c8c;--link:#1b64be;color-scheme:light}
@@ -118,7 +125,7 @@ function applyFilter(){
     document.querySelectorAll('.fgroup[data-group="'+g+'"]').forEach(h=>{h.hidden=![...document.querySelectorAll('.frow[data-group="'+g+'"]')].some(r=>!r.hidden);});
   });
   const shown=document.querySelectorAll('.card[data-cat]:not([hidden])').length;
-  $('none-shown').hidden=shown>0; $('shown-count').textContent=shown+' of '+document.querySelectorAll('.card[data-cat]').length+' conditions shown';
+  $('none-shown').hidden=shown>0||!document.querySelectorAll('.card[data-cat]').length; $('shown-count').textContent=shown+' of '+document.querySelectorAll('.card[data-cat]').length+' conditions shown';
 }
 function applyDx(){
   document.querySelectorAll('[data-anchor]').forEach(el=>{const on=!!dx[el.dataset.anchor];
@@ -211,9 +218,10 @@ METHODS = f"""<ol>
 </ul>"""
 CHECKS = (f'<ul><li>{INFO["n_parsed"]} genotypes read. Columns used: {esc(INFO["columns_text"])}'
           f'{("; " + str(INFO["n_skipped"]) + " rows skipped (" + esc(INFO["skip_text"]) + ")") if INFO["n_skipped"] else ""}.</li>'
-          f'{"".join("<li>" + esc(x) + "</li>" for x in INFO.get("notes", []))}<li>{len(plus)} SNPs with catalog associations matched gnomAD v4 alleles{POS_TEXT}.</li>'
-          f'<li>{n_flip} genotypes were written on the opposite DNA strand and were flipped.</li><li>{n_pal} A/T or C/G SNPs were oriented by allele frequency.</li>'
-          f'<li>{n_none} SNPs have no association in the GWAS Catalog, so they get no dial.</li></ul>')
+          f'{"".join("<li>" + esc(x) + "</li>" for x in INFO.get("notes", []))}<li>{len(plus)} SNP{"" if len(plus) == 1 else "s"} with catalog associations matched gnomAD v4 alleles{POS_TEXT}.</li>'
+          f'<li>{n_flip} genotype{"" if n_flip == 1 else "s"} {"was" if n_flip == 1 else "were"} written on the opposite DNA strand and flipped.</li>'
+          f'<li>{n_pal} A/T or C/G SNP{"" if n_pal == 1 else "s"} {"was" if n_pal == 1 else "were"} oriented by allele frequency.</li>'
+          f'<li>{n_none} SNP{"" if n_none == 1 else "s"} {"has" if n_none == 1 else "have"} no association in the GWAS Catalog, so {"it gets" if n_none == 1 else "they get"} no dial.</li></ul>')
 CHIP_COLORS = {"Higher than average": "var(--hi)", "Slightly higher": "var(--shi)", "About average": "var(--avgpt)", "Slightly lower": "var(--slo)", "Lower than average": "var(--lo)", "Uncertain": "var(--avgpt)"}
 CHIPS = "".join(f'<label class="chip"><input type="checkbox" data-cat="{esc(c)}" checked><span class="sw" style="background:{CHIP_COLORS[c]}"></span>{esc(c)} <span class="n">0</span></label>' for c in CATS)
 CONTROLS = f"""<section class="panel controls" aria-label="Report settings">
@@ -240,8 +248,8 @@ page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name
 <div class="notice"><b>Prototype on hypothetical data. Not a diagnosis or medical advice.</b> Common variants like these each shift the odds a little. Most of what decides whether someone develops these conditions is not captured here: other genes, environment, exposures and family history.</div>
 {KPI_HTML}
 {CONTROLS}
-<h2>At a glance</h2>
-<div class="panel"><div class="ftable" id="forest-body"></div><p class="small dim" style="text-align:center;margin:2px 0 0">Odds vs. an average genotype (log scale); shaded band = about average</p>
+{NO_DIALS}<h2{GLANCE}>At a glance</h2>
+<div class="panel"{GLANCE}><div class="ftable" id="forest-body"></div><p class="small dim" style="text-align:center;margin:2px 0 0">Odds vs. an average genotype (log scale); shaded band = about average</p>
 <p class="dim small">Dots are the estimates and lines their 95% ranges. ●●● / ●●○ / ●○○ mark strong, moderate and limited evidence. Hover over a row for details, or click it to jump to its dial.</p></div>
 <div class="panel"><h3>Data checks</h3>{CHECKS}</div>
 <p id="none-shown" class="panel dim" hidden>No conditions match the filters you've chosen.</p>

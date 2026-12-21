@@ -9,7 +9,9 @@ Only rsIDs, study accessions, gnomAD variant IDs and PubMed IDs are sent out: ge
 the library stores none. Intermediate files go to a temporary folder that is deleted at the end (keep it with
 --keep-workdir). With --estimate it only reads the file and prints how long a full run would take, making no lookups.
 """
-import argparse, glob, os, shutil, sys, tempfile, time
+import argparse, glob, os, platform, shutil, sys, tempfile, time
+
+VERSION = "0.4 (20 Dec 2026)"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser(description="Make the SNP association report for one genotype file.")
@@ -29,6 +31,11 @@ os.environ.update(SNP_INPUT=os.path.abspath(a.input), SNP_OUTPUT=output, SNP_RUN
                   SNP_LIBRARY=os.path.abspath(os.path.expanduser(a.library)), SNP_LOOKUPS=os.path.abspath(a.lookups),
                   SNP_PUBMED_FILES=os.pathsep.join(os.path.abspath(p) for p in a.pubmed))
 sys.path.insert(0, HERE)
+try:
+    import pandas as _pd; _pv = _pd.__version__
+except ImportError:
+    _pv = "not installed"
+print(f"snp_report {VERSION} · Python {platform.python_version()} · pandas {_pv}")
 ns = {"__name__": "snp_report_stages"}
 fmt = lambda s: f"{s:.1f} s" if s < 90 else f"{s / 60:.1f} min"
 t_start = time.time()
